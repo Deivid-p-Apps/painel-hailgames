@@ -46,7 +46,6 @@ class CatalogController extends ChangeNotifier {
 
   /// Move um item de uma posição a outra e persiste a nova ordem.
   Future<void> reorder(int oldIndex, int newIndex) async {
-    if (newIndex > oldIndex) newIndex -= 1;
     final list = List<CatalogGame>.of(games);
     final item = list.removeAt(oldIndex);
     list.insert(newIndex, item);

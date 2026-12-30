@@ -478,7 +478,7 @@ class PostPreview extends StatelessWidget {
             child: Image.network(
               'https://i.ytimg.com/vi/$videoId/maxresdefault.jpg',
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
         const SizedBox(height: 14),

@@ -465,7 +465,7 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
                               youTubeThumb(extractYouTubeId(_videoC.text)!),
                               height: 150,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) =>
+                              errorBuilder: (_, _, _) =>
                                   const SizedBox(height: 0),
                             ),
                           ),
@@ -538,7 +538,7 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      _section('Conteúdo (${_words} palavras)'),
+                      _section('Conteúdo ($_words palavras)'),
                       _WordChip(words: _words),
                       const SizedBox(height: 10),
                       BodyEditor(
@@ -566,6 +566,7 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
                             side: const BorderSide(color: HgColors.error),
                           ),
                           onPressed: () async {
+                            final messenger = ScaffoldMessenger.of(context);
                             final ok = await showDialog<bool>(
                               context: context,
                               builder: (dCtx) => AlertDialog(
@@ -593,18 +594,18 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
                                 ],
                               ),
                             );
-                            if (ok == true && mounted) {
-                              try {
-                                await _repo.deletePost(widget.postId!);
-                                if (mounted) Navigator.of(context).pop(true);
-                              } catch (e) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                      content:
-                                          Text(SessionController.friendlyError(
-                                              e))),
-                                );
-                              }
+                            if (ok != true || !context.mounted) return;
+                            final navigator = Navigator.of(context);
+                            try {
+                              await _repo.deletePost(widget.postId!);
+                              navigator.pop(true);
+                            } catch (e) {
+                              messenger.showSnackBar(
+                                SnackBar(
+                                    content:
+                                        Text(SessionController.friendlyError(
+                                            e))),
+                              );
                             }
                           },
                           icon: const Icon(Icons.delete_outline),

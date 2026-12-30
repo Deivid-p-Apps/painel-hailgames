@@ -36,11 +36,9 @@ class _BodyState extends State<_Body> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_controller == null) {
-      _controller = PostsController(
-        RepositoryScope.of(context),
-      )..load();
-    }
+    _controller ??= PostsController(
+      RepositoryScope.of(context),
+    )..load();
   }
 
   @override
@@ -240,7 +238,7 @@ class _List extends StatelessWidget {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
       itemCount: list.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, i) => PostRow(
         post: list[i],
         onOpen: () => _openEditorWith(context, list[i].id),
@@ -470,7 +468,7 @@ class _Cover extends StatelessWidget {
             : Image.network(
                 url,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const Icon(
+                errorBuilder: (_, _, _) => const Icon(
                     Icons.videocam_outlined,
                     color: HgColors.textSecondary),
               ),

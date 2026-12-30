@@ -34,9 +34,7 @@ class _BodyState extends State<_Body> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_controller == null) {
-      _controller = CatalogController(RepositoryScope.of(context))..load();
-    }
+    _controller ??= CatalogController(RepositoryScope.of(context))..load();
   }
 
   @override
@@ -101,7 +99,7 @@ class _BodyState extends State<_Body> {
                       padding: const EdgeInsets.all(20),
                       sliver: SliverList(
                         delegate: SliverChildBuilderDelegate(
-                          (_, __) => const Padding(
+                          (_, _) => const Padding(
                             padding: EdgeInsets.only(bottom: 12),
                             child: Skeleton(height: 88),
                           ),
@@ -151,7 +149,7 @@ class _BodyState extends State<_Body> {
                               child: child,
                             ),
                           ),
-                          onReorder: (oldI, newI) async {
+                          onReorderItem: (oldI, newI) async {
                             final messenger = ScaffoldMessenger.of(context);
                             await c.reorder(oldI, newI);
                             if (c.error != null) {
@@ -208,7 +206,7 @@ class _GameTile extends StatelessWidget {
                 child: Image.network(
                   youTubeThumb(game.videoId),
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const Icon(
+                  errorBuilder: (_, _, _) => const Icon(
                       Icons.videocam_outlined,
                       color: HgColors.textSecondary),
                 ),

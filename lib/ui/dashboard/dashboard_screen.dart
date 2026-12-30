@@ -33,11 +33,9 @@ class _BodyState extends State<_Body> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_controller == null) {
-      _controller = DashboardController(
-        RepositoryScope.of(context),
-      )..load();
-    }
+    _controller ??= DashboardController(
+      RepositoryScope.of(context),
+    )..load();
   }
 
   @override
