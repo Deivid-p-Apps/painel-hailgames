@@ -9,18 +9,21 @@ class HgCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
+    this.margin,
     this.borderColor,
     this.radius = 20,
   });
 
   final Widget child;
   final EdgeInsets padding;
+  final EdgeInsetsGeometry? margin;
   final Color? borderColor;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      margin: margin,
       padding: padding,
       decoration: BoxDecoration(
         color: HgColors.surface,

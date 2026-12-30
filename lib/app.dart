@@ -4,13 +4,14 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/theme.dart';
 import 'data/auth/session.dart';
 import 'data/cache.dart';
+import 'data/content_repository.dart';
 import 'ui/connect/connect_screen.dart';
 import 'ui/onboarding.dart';
 import 'ui/shell.dart';
 import 'ui/widgets/common.dart';
-import 'core/theme.dart';
 
 /// Escopo da sessão (injected por InheritedNotifier).
 class SessionScope extends InheritedNotifier<SessionController> {
@@ -36,6 +37,19 @@ class CacheScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(CacheScope oldWidget) => cache != oldWidget.cache;
+}
+
+/// Escopo do repositório de conteúdo (dados do blog).
+class RepositoryScope extends InheritedWidget {
+  const RepositoryScope({super.key, required this.repo, required super.child});
+  final ContentRepository repo;
+
+  static ContentRepository of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RepositoryScope>()!.repo;
+
+  @override
+  bool updateShouldNotify(RepositoryScope oldWidget) =>
+      repo != oldWidget.repo;
 }
 
 class PainelHailGamesApp extends StatefulWidget {
