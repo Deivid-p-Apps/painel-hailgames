@@ -147,12 +147,14 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _loadError = null;
     });
+    Post? post;
     try {
-      final post = await _repo!.post(widget.postId!);
+      post = await _repo!.post(widget.postId!);
       _existing = post;
       _titleC.text = post.title;
       _slugC.text = post.slug;
@@ -179,12 +181,14 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
       }
       _recount();
     } catch (e) {
-      _loadError = SessionController.friendlyError(
-        e,
-        fallback: 'Não foi possível carregar a postagem.',
-      );
+      if (mounted) {
+        _loadError = SessionController.friendlyError(
+          e,
+          fallback: 'Não foi possível carregar a postagem.',
+        );
+      }
     }
-    setState(() => _loading = false);
+    if (mounted) setState(() => _loading = false);
   }
 
   void _recount() {

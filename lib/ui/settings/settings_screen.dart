@@ -4,7 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../app.dart' show RepositoryScope, SessionScope;
+import '../../app.dart' show SessionScope;
 import '../../core/constants.dart';
 import '../../core/theme.dart';
 import '../../data/auth/session.dart';
@@ -131,7 +131,6 @@ class _ConnectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repo = RepositoryScope.of(context);
     final project = session.project;
     return HgCard(
       child: Column(
@@ -180,7 +179,6 @@ class _ConnectionCard extends StatelessWidget {
                     ),
                     onSelected: (_) {
                       session.setProject(p);
-                      repo.projectRef = p.id;
                     },
                   ),
               ],

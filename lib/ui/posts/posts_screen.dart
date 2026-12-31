@@ -58,7 +58,7 @@ class _BodyState extends State<_Body> {
             heroTag: 'posts-fab',
             backgroundColor: HgColors.neon,
             foregroundColor: Colors.black,
-            onPressed: () => _openEditor(context),
+            onPressed: () => _openEditorAndWait(context, c),
             child: const Icon(Icons.add),
           ),
           body: SafeArea(
@@ -247,13 +247,13 @@ class _List extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, i) => PostRow(
         post: list[i],
-        onOpen: () => _openEditorWith(context, list[i].id),
+        onOpen: () => _openEditorWith(context, controller, list[i].id),
         onMenu: (action) async {
           final repo = RepositoryScope.of(context);
           final messenger = ScaffoldMessenger.of(context);
           switch (action) {
             case 'edit':
-              _openEditorWith(context, list[i].id);
+              await _openEditorWith(context, controller, list[i].id);
               return;
             case 'publish':
             case 'unpublish':
@@ -339,16 +339,27 @@ Future<bool> _confirmDelete(BuildContext context, String title) async {
   return result == true;
 }
 
-void _openEditor(BuildContext context) {
-  Navigator.of(context).push(MaterialPageRoute<void>(
-    builder: (_) => const PostEditorScreen(),
-  ));
+/// Abre o editor e recarrega a lista quando ele fecha com mutação.
+Future<void> _openEditorAndWait(BuildContext context, PostsController c) async {
+  final changed = await Navigator.of(context).push<bool>(
+    MaterialPageRoute(builder: (_) => const PostEditorScreen()),
+  );
+  if (changed == true) {
+    await c.reloadAfterMutation();
+  }
 }
 
-void _openEditorWith(BuildContext context, int postId) {
-  Navigator.of(context).push(MaterialPageRoute<void>(
-    builder: (_) => PostEditorScreen(postId: postId),
-  ));
+Future<void> _openEditorWith(
+  BuildContext context,
+  PostsController c,
+  int postId,
+) async {
+  final changed = await Navigator.of(context).push<bool>(
+    MaterialPageRoute(builder: (_) => PostEditorScreen(postId: postId)),
+  );
+  if (changed == true) {
+    await c.reloadAfterMutation();
+  }
 }
 
 class PostRow extends StatelessWidget {

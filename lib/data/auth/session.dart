@@ -191,6 +191,12 @@ class SessionController extends ChangeNotifier {
       mode = 'none';
       status = SessionStatus.disconnected;
       error = friendlyError(e, fallback: 'Token inválido ou sem acesso.');
+      // Sessão anterior do Keystore também sai: quem digitou um token
+      // novo espera um estado novo (o app não reconecta sozinho com o
+      // token antigo no próximo boot).
+      await _secure.delete(_kToken);
+      await _secure.delete(_kMode);
+      await _secure.delete(_kRefresh);
     }
     notifyListeners();
     return status == SessionStatus.connected;

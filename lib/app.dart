@@ -86,8 +86,19 @@ class _PainelHailGamesAppState extends State<PainelHailGamesApp> {
   void initState() {
     super.initState();
     session = widget.sessionOverride ?? SessionController();
+    session.addListener(_onSessionChanged);
     binder = DeepLinkBinder(session);
     _bootstrap();
+  }
+
+  /// O build raiz não depende de InheritedWidget — sem este listener, trocar
+  /// de projeto não recriaria o repositório nem recarregaria as telas.
+  void _onSessionChanged() {
+    if (!mounted || !_ready) return;
+    final pid = session.project?.id;
+    if (pid != _repoProjectId) {
+      setState(() {});
+    }
   }
 
   Future<void> _bootstrap() async {
@@ -109,6 +120,7 @@ class _PainelHailGamesAppState extends State<PainelHailGamesApp> {
 
   @override
   void dispose() {
+    session.removeListener(_onSessionChanged);
     binder.stop();
     super.dispose();
   }

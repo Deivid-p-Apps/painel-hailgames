@@ -48,7 +48,8 @@ select
  ) x) as top_posts,
  (select coalesce(json_agg(x), '[]'::json) from (
     select unnest(categories) as name, count(*) as n
-    from posts group by 1 order by 2 desc limit 8
+    from posts where status = 'published'
+    group by 1 order by 2 desc limit 8
  ) x) as by_category,
  (select coalesce(json_agg(x), '[]'::json) from (
     select method_key as name, count(*) as n

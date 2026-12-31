@@ -19,9 +19,16 @@ class CatalogController extends ChangeNotifier {
   bool saving = false;
   String? error;
 
+  bool refreshing = false;
+
   Future<void> load({bool pullToRefresh = false}) async {
-    state = LoadState.loading;
-    notifyListeners();
+    if (pullToRefresh) {
+      refreshing = true;
+      notifyListeners();
+    } else {
+      state = LoadState.loading;
+      notifyListeners();
+    }
     try {
       games = await _repo.catalog();
       offline = false;
@@ -59,7 +66,13 @@ class CatalogController extends ChangeNotifier {
         e,
         fallback: 'Falha ao salvar a nova ordem.',
       );
+      // Rollback: volta à ordem real do banco (a UI não pode mostrar
+      // uma ordem que o site não usa).
+      try {
+        games = await _repo.catalog();
+      } catch (_) {}
     }
+    refreshing = false;
     notifyListeners();
   }
 

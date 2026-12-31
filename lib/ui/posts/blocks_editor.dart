@@ -60,6 +60,7 @@ class BodyEditor extends StatelessWidget {
             index: i,
             total: blocks.length,
             block: blocks[i],
+            onEdited: onChanged,
             onMove: (delta) => _move(i, delta),
             onRemove: () => _edit(() => blocks.removeAt(i)),
           ),
@@ -128,6 +129,7 @@ class _BlockCard extends StatelessWidget {
     required this.index,
     required this.total,
     required this.block,
+    required this.onEdited,
     required this.onMove,
     required this.onRemove,
   });
@@ -135,6 +137,7 @@ class _BlockCard extends StatelessWidget {
   final int index;
   final int total;
   final BodyBlock block;
+  final VoidCallback onEdited;
   final ValueChanged<int> onMove;
   final VoidCallback onRemove;
 
@@ -168,7 +171,7 @@ class _BlockCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          _BlockFields(block: block),
+          _BlockFields(block: block, onEdited: onEdited),
         ],
       ),
     );
@@ -176,8 +179,9 @@ class _BlockCard extends StatelessWidget {
 }
 
 class _BlockFields extends StatelessWidget {
-  const _BlockFields({required this.block});
+  const _BlockFields({required this.block, required this.onEdited});
   final BodyBlock block;
+  final VoidCallback onEdited;
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +190,10 @@ class _BlockFields extends StatelessWidget {
       return HgTextField(
         hint: 'Título da seção',
         initial: h2.text,
-        onChanged: (v) => h2.text = v,
+        onChanged: (v) {
+          h2.text = v;
+          onEdited();
+        },
       );
     }
     final h3 = block is H3Block ? block as H3Block : null;
@@ -194,7 +201,10 @@ class _BlockFields extends StatelessWidget {
       return HgTextField(
         hint: 'Título da subseção',
         initial: h3.text,
-        onChanged: (v) => h3.text = v,
+        onChanged: (v) {
+          h3.text = v;
+          onEdited();
+        },
       );
     }
     final p = block is PBlock ? block as PBlock : null;
@@ -203,12 +213,15 @@ class _BlockFields extends StatelessWidget {
         hint: 'Texto do parágrafo…',
         initial: p.text,
         maxLines: 5,
-        onChanged: (v) => p.text = v,
+        onChanged: (v) {
+          p.text = v;
+          onEdited();
+        },
       );
     }
     final list = block is ListItemBlock ? block as ListItemBlock : null;
     if (list != null) {
-      return _ItemsEditor(items: list.items);
+      return _ItemsEditor(items: list.items, onEdited: onEdited);
     }
     final quote = block is QuoteBlock ? block as QuoteBlock : null;
     if (quote != null) {
@@ -218,13 +231,19 @@ class _BlockFields extends StatelessWidget {
             hint: 'Texto da citação',
             initial: quote.text,
             maxLines: 3,
-            onChanged: (v) => quote.text = v,
+            onChanged: (v) {
+              quote.text = v;
+              onEdited();
+            },
           ),
           const SizedBox(height: 8),
           HgTextField(
             hint: 'Fonte (opcional)',
             initial: quote.cite,
-            onChanged: (v) => quote.cite = v,
+            onChanged: (v) {
+              quote.cite = v;
+              onEdited();
+            },
           ),
         ],
       );
@@ -235,24 +254,28 @@ class _BlockFields extends StatelessWidget {
         hint: 'Texto da nota destacada',
         initial: note.text,
         maxLines: 3,
-        onChanged: (v) => note.text = v,
+        onChanged: (v) {
+          note.text = v;
+          onEdited();
+        },
       );
     }
     final links = block is LinksBlock ? block as LinksBlock : null;
     if (links != null) {
-      return _LinksEditor(items: links.items);
+      return _LinksEditor(items: links.items, onEdited: onEdited);
     }
     final raw = block is RawBlock ? block as RawBlock : null;
     if (raw != null) {
-      return _RawEditor(block: raw);
+      return _RawEditor(block: raw, onEdited: onEdited);
     }
     return const SizedBox.shrink();
   }
 }
 
 class _ItemsEditor extends StatefulWidget {
-  const _ItemsEditor({required this.items});
+  const _ItemsEditor({required this.items, required this.onEdited});
   final List<String> items;
+  final VoidCallback onEdited;
 
   @override
   State<_ItemsEditor> createState() => _ItemsEditorState();
@@ -272,11 +295,17 @@ class _ItemsEditorState extends State<_ItemsEditor> {
                   child: HgTextField(
                     hint: 'Item ${i + 1}',
                     initial: widget.items[i],
-                    onChanged: (v) => widget.items[i] = v,
+                    onChanged: (v) {
+                      widget.items[i] = v;
+                      widget.onEdited();
+                    },
                   ),
                 ),
                 IconButton(
-                  onPressed: () => setState(() => widget.items.removeAt(i)),
+                  onPressed: () {
+                    setState(() => widget.items.removeAt(i));
+                    widget.onEdited();
+                  },
                   icon: const Icon(Icons.close, size: 18),
                 ),
               ],
@@ -285,7 +314,10 @@ class _ItemsEditorState extends State<_ItemsEditor> {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            onPressed: () => setState(() => widget.items.add('')),
+            onPressed: () {
+              setState(() => widget.items.add(''));
+              widget.onEdited();
+            },
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Item'),
           ),
@@ -296,8 +328,9 @@ class _ItemsEditorState extends State<_ItemsEditor> {
 }
 
 class _LinksEditor extends StatefulWidget {
-  const _LinksEditor({required this.items});
+  const _LinksEditor({required this.items, required this.onEdited});
   final List<BodyLink> items;
+  final VoidCallback onEdited;
 
   @override
   State<_LinksEditor> createState() => _LinksEditorState();
@@ -319,7 +352,10 @@ class _LinksEditorState extends State<_LinksEditor> {
                   HgTextField(
                     hint: 'Rótulo (ex.: Vídeo no YouTube)',
                     initial: widget.items[i].label,
-                    onChanged: (v) => widget.items[i].label = v,
+                    onChanged: (v) {
+                      widget.items[i].label = v;
+                      widget.onEdited();
+                    },
                   ),
                   const SizedBox(height: 8),
                   HgTextField(
@@ -328,6 +364,7 @@ class _LinksEditorState extends State<_LinksEditor> {
                     onChanged: (v) {
                       widget.items[i].url = v;
                       setState(() {});
+                      widget.onEdited();
                     },
                   ),
                   if (widget.items[i].url.isNotEmpty &&
@@ -343,13 +380,18 @@ class _LinksEditorState extends State<_LinksEditor> {
                   HgTextField(
                     hint: 'Descrição curta (opcional)',
                     initial: widget.items[i].desc,
-                    onChanged: (v) => widget.items[i].desc = v,
+                    onChanged: (v) {
+                      widget.items[i].desc = v;
+                      widget.onEdited();
+                    },
                   ),
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () =>
-                          setState(() => widget.items.removeAt(i)),
+                      onPressed: () {
+                        setState(() => widget.items.removeAt(i));
+                        widget.onEdited();
+                      },
                       child: const Text('Remover link'),
                     ),
                   ),
@@ -360,7 +402,10 @@ class _LinksEditorState extends State<_LinksEditor> {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            onPressed: () => setState(() => widget.items.add(BodyLink())),
+            onPressed: () {
+              setState(() => widget.items.add(BodyLink()));
+              widget.onEdited();
+            },
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Link'),
           ),
@@ -371,8 +416,9 @@ class _LinksEditorState extends State<_LinksEditor> {
 }
 
 class _RawEditor extends StatefulWidget {
-  const _RawEditor({required this.block});
+  const _RawEditor({required this.block, required this.onEdited});
   final RawBlock block;
+  final VoidCallback onEdited;
 
   @override
   State<_RawEditor> createState() => _RawEditorState();
@@ -410,6 +456,7 @@ class _RawEditorState extends State<_RawEditor> {
               if (decoded is Map) {
                 widget.block.json = Map<String, dynamic>.from(decoded);
                 _error = null;
+                widget.onEdited();
               } else {
                 _error = 'O JSON precisa ser um objeto.';
               }
