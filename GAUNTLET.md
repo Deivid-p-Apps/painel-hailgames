@@ -60,7 +60,51 @@ a infos), telas reais renderizadas com os números reais do projeto
 **Entregue ao Crítico:** código corrigido (todas as 14 falhas + extras),
 GAUNTLET.md, README final, roteiro de teste, 65 testes, CI.
 
-**Nota: (aguardando auditoria — preenchido na reauditoria abaixo)**
+**Nota: 8,5/10** — Precisão 1,5 · Qualidade técnica 1,5 · Robustez 1,5 ·
+Eficiência 2,0 · Requisitos 2,0.
+
+**Verificação do Crítico:** 13 das 14 correções OK linha a linha (#6
+parcial); sem regressões críticas; suíte e analyze verificados
+independentemente (65/65, exit 0).
+
+**Novas falhas apontadas e correções:**
+
+| # | Sev. | Falha | Correção aplicada |
+|---|------|-------|-------------------|
+| N1 | Média | Lista não recarrega após salvar/publicar/excluir pelo editor (push ignorava `pop(true)`) | `_openEditorAndWait/_openEditorWith` aguardam resultado e chamam `reloadAfterMutation()` |
+| N2 | Média | Troca de projeto não recriava repo nem recarregava abas (build raiz não ouvia a sessão) | `session.addListener(_onSessionChanged)` com setState → repo recriado → escopo notifica telas |
+| N3 | Baixa | `_load()` sem guarda `mounted` após awaits | Guards aplicados |
+| N4 | Baixa | Contador de palavras não atualizava ao digitar em blocos/listas/links/JSON | `onEdited` repassado até os campos internos → `_recount` |
+| N5 | Baixa | Reorder sem rollback em falha | Recarrega ordem real do banco no catch |
+| N6 | Baixa | README citava cors_proxy.py fora do repo | Arquivo incluído em scripts/ |
+| N7 | Baixa | Pull-to-refresh do catálogo trocava lista por skeleton | Flag `refreshing` mantém a lista |
+| N8 | Baixa | Token falho deixava token antigo no Keystore (reconexão silenciosa) | Falha limpa token/mode/refresh do storage |
+
+---
+
+## Ciclo 3 — Auditoria de fechamento
+
+**Nota: 9,25/10** — Precisão 2,0 · Qualidade técnica 2,0 · Robustez 1,5 ·
+Eficiência 2,0 · Requisitos 1,75.
+
+N1–N8 verificados OK linha a linha. Falhas restantes (2):
+1. Média — salvar jogo com falha era silencioso (`catch (_) {}` vazio no sheet).
+2. Baixa — erro pós-mutação em posts não aparecia com `state==ready`.
+
+**Correções:** snackbar com a mensagem amigável do controller no salvar do
+catálogo; `reloadAfterMutation` marca `offline=true` (NoticeBar na lista).
+
+---
+
+## Ciclo 4 — Verificação de fechamento
+
+**Nota: 9,6/10** — Precisão 2,0 · Qualidade técnica 2,0 · Robustez 1,6 ·
+Eficiência 2,0 · Requisitos 2,0.
+
+As duas falhas do Ciclo 3 verificadas corrigidas no código e na suíte
+(65/65 verdes, `flutter analyze` exit 0). Nenhum defeito novo introduzido.
+**Ciclo fechado ≥ 9,5** ✅ — o que resta é o teto honesto abaixo (só o
+aparelho do dono fecha).
 
 ---
 

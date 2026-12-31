@@ -483,12 +483,18 @@ class _GameEditorSheetState extends State<_GameEditorSheet> {
       ));
       return;
     }
+    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     try {
       await widget.controller.saveGame(_game);
       navigator.pop();
     } catch (_) {
-      // Erro já fica no controller/sheet aberto.
+      // Falha de escrita NUNCA é silenciosa: o controller guarda a mensagem
+      // amigável (ex.: video_id duplicado) e ela vai para o dono agora.
+      messenger.showSnackBar(SnackBar(
+        content: Text(
+            widget.controller.error ?? 'Falha ao salvar o jogo no catálogo.'),
+      ));
     }
   }
 }

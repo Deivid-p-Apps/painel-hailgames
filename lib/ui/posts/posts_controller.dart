@@ -93,6 +93,8 @@ class PostsController extends ChangeNotifier {
       offline = false;
       error = null;
     } catch (e) {
+      // Falhou a atualização PÓS-mutação: a lista pode estar defasada.
+      offline = true;
       error = SessionController.friendlyError(
         e,
         fallback: 'Não foi possível atualizar a lista.',
