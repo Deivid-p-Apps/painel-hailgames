@@ -16,6 +16,7 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants.dart';
@@ -46,6 +47,38 @@ class SecureStoreAdapter implements SecureStore {
   Future<void> delete(String key) => _s.delete(key: key);
 }
 
+/// Store em localStorage — SOMENTE para builds de preview web
+/// (`--dart-define=HG_PREVIEW_WEB=1`), onde o worker de cripto do plugin
+/// não roda no navegador headless. NÃO é o caminho de produção: o app
+/// Android usa `SecureStoreAdapter` (Keystore). Builds de preview existem
+/// apenas para capturar screenshots reais no sandbox.
+class PreviewLocalSecureStore implements SecureStore {
+  Future<SharedPreferences>? _prefsFuture;
+  Future<SharedPreferences> _p() =>
+      _prefsFuture ??= SharedPreferences.getInstance();
+
+  @override
+  Future<String?> read(String key) async =>
+      (await _p()).getString('hgsec_$key');
+
+  @override
+  Future<void> write(String key, String? value) async {
+    if (value == null) return delete(key);
+    await (await _p()).setString('hgsec_$key', value);
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    await (await _p()).remove('hgsec_$key');
+  }
+}
+
+/// Escolhe o store conforme o tipo de build.
+SecureStore defaultSecureStore() =>
+    const bool.fromEnvironment('HG_PREVIEW_WEB')
+        ? PreviewLocalSecureStore()
+        : const SecureStoreAdapter();
+
 /// Resultado do início do OAuth.
 class StartOAuthResult {
   const StartOAuthResult(this.ok, this.message);
@@ -59,7 +92,7 @@ class SessionController extends ChangeNotifier {
     SecureStore? secure,
     http.Client? client,
   })  : api = api ?? ManagementApi(),
-        _secure = secure ?? const SecureStoreAdapter(),
+        _secure = secure ?? defaultSecureStore(),
         client = client ?? http.Client() {
     wireApi();
   }
@@ -80,6 +113,7 @@ class SessionController extends ChangeNotifier {
   bool get usingOAuth => mode == 'oauth';
 
   String? _token;
+  Future<String?>? _refreshInFlight;
 
   static const _kToken = 'hg_mgmt_token';
   static const _kRefresh = 'hg_mgmt_refresh';
@@ -190,6 +224,13 @@ class SessionController extends ChangeNotifier {
       await _secure.delete(k);
     }
     notifyListeners();
+  }
+
+  /// Para testes: conecta sem rede.
+  void setProjectForTest() {
+    project = const ProjectInfo(id: 'test', name: 'hailgames');
+    projects = [project!];
+    status = SessionStatus.connected;
   }
 
   void setProject(ProjectInfo p) {
@@ -340,7 +381,17 @@ class SessionController extends ChangeNotifier {
     await _secure.delete(_kState);
   }
 
-  Future<String?> _refreshAccessToken() async {
+  Future<String?> _refreshAccessToken() {
+    // Single-flight: requisições simultâneas (abas em paralelo) compartilham
+    // a mesma renovação para não invalidar refresh tokens em rotação.
+    final existing = _refreshInFlight;
+    if (existing != null) return existing;
+    final future = _doRefresh();
+    _refreshInFlight = future;
+    return future.whenComplete(() => _refreshInFlight = null);
+  }
+
+  Future<String?> _doRefresh() async {
     if (mode != 'oauth') return null;
     final rt = await _secure.read(_kRefresh);
     if (rt == null || rt.isEmpty) return null;

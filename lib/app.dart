@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/constants.dart';
 import 'core/theme.dart';
 import 'data/auth/session.dart';
 import 'data/cache.dart';
@@ -76,6 +77,8 @@ class _PainelHailGamesAppState extends State<PainelHailGamesApp> {
   late final DeepLinkBinder binder;
   SharedPreferences? _prefs;
   CacheStore? _cache;
+  ContentRepository? _repo;
+  String? _repoProjectId;
   bool _ready = false;
   bool _onboardingDone = false;
 
@@ -121,27 +124,38 @@ class _PainelHailGamesAppState extends State<PainelHailGamesApp> {
         home: const _Splash(),
       );
     }
-    return MaterialApp(
-      title: 'Painel Hail Games',
-      debugShowCheckedModeBanner: false,
-      theme: buildHgTheme(),
-      home: SessionScope(
-        notifier: session,
-        child: CacheScope(
-          cache: cache,
-          child: ListenableBuilder(
-            listenable: session,
-            builder: (context, _) {
-              if (session.status == SessionStatus.loading) {
-                return const _Splash();
-              }
-              if (session.connected) {
-                return const Shell();
-              }
-              return _onboardingDone
-                  ? const ConnectScreen()
-                  : OnboardingFlow(onFinish: _finishOnboarding);
-            },
+    // Escopos ACIMA do MaterialApp: rotas empurradas na Navigator raiz (sheets,
+    // telas de edição) ficam FORA do `home` e precisam enxergar sessão, cache e
+    // repositório — os escopos dentro do `home` não são visíveis para elas.
+    final projectId = session.project?.id ?? kProjectRef;
+    if (_repo == null || _repoProjectId != projectId) {
+      _repo = ContentRepository(session.api, cache, projectRef: projectId);
+      _repoProjectId = projectId;
+    }
+    return SessionScope(
+      notifier: session,
+      child: CacheScope(
+        cache: cache,
+        child: RepositoryScope(
+          repo: _repo!,
+          child: MaterialApp(
+            title: 'Painel Hail Games',
+            debugShowCheckedModeBanner: false,
+            theme: buildHgTheme(),
+            home: ListenableBuilder(
+              listenable: session,
+              builder: (context, _) {
+                if (session.status == SessionStatus.loading) {
+                  return const _Splash();
+                }
+                if (session.connected) {
+                  return const Shell();
+                }
+                return _onboardingDone
+                    ? const ConnectScreen()
+                    : OnboardingFlow(onFinish: _finishOnboarding);
+              },
+            ),
           ),
         ),
       ),

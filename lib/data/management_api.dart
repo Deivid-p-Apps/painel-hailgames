@@ -15,6 +15,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/constants.dart';
+import '../core/utils/sql.dart';
 
 /// Projeto Supabase da conta do dono.
 class ProjectInfo {
@@ -104,7 +105,7 @@ class ManagementApi {
     return resp;
   }
 
-  Future<Map<String, dynamic>?> _requestJson(
+  Future<Object?> _requestJson(
     Future<http.Response> Function(String token) make,
   ) async {
     final resp = await _request(make);
@@ -122,10 +123,11 @@ class ManagementApi {
       }
       throw MgmtApiException(resp.statusCode, msg);
     }
-    return decoded is Map<String, dynamic> ? decoded : null;
+    return decoded;
   }
 
   /// Lista os projetos da conta conectada.
+  /// GET /v1/projects responde um ARRAY puro de projetos.
   Future<List<ProjectInfo>> listProjects() async {
     final decoded = await _requestJson(
       (t) => _http.get(
@@ -133,8 +135,14 @@ class ManagementApi {
         headers: {'Authorization': 'Bearer $t'},
       ),
     );
-    final list = decoded?['projects'];
-    if (list is! List) return const [];
+    List list;
+    if (decoded is List) {
+      list = decoded;
+    } else if (decoded is Map && decoded['projects'] is List) {
+      list = decoded['projects'] as List;
+    } else {
+      return const [];
+    }
     return list
         .whereType<Map>()
         .map((m) => ProjectInfo.fromJson(Map<String, dynamic>.from(m)))
@@ -162,8 +170,8 @@ class ManagementApi {
       if (resp.statusCode == 401 || resp.statusCode == 403) {
         throw MgmtAuthException(msg.isEmpty ? 'Acesso negado.' : msg);
       }
-      // Erros de SQL (400) ganham tradução amigável:
-      throw SqlFriendlyException(msg);
+      // Erros de SQL (400) ganham tradução amigável na origem:
+      throw SqlException.fromRaw(msg);
     }
     return decoded is List ? decoded : const [];
   }
@@ -174,14 +182,6 @@ class ManagementApi {
   }
 
   void dispose() => _http.close();
-}
-
-/// Reexporta a exceção SQL amigável para a camada de dados.
-class SqlFriendlyException implements Exception {
-  SqlFriendlyException(this.raw);
-  final String raw;
-  @override
-  String toString() => raw;
 }
 
 // ---------------------------------------------------------------------------
@@ -255,6 +255,10 @@ Future<OAuthTokens> exchangeCode({
       'code': code,
       'redirect_uri': redirectUri,
       'code_verifier': codeVerifier,
+      // A referência do endpoint documenta client_id/secret no corpo
+      // (form); o Basic Auth do guia vai junto — o servidor aceita ambos.
+      'client_id': clientId,
+      'client_secret': clientSecret,
     },
   );
   return _parseTokenResponse(resp);
@@ -277,6 +281,8 @@ Future<OAuthTokens> refreshTokens({
     body: {
       'grant_type': 'refresh_token',
       'refresh_token': refreshToken,
+      'client_id': clientId,
+      'client_secret': clientSecret,
     },
   );
   return _parseTokenResponse(resp);

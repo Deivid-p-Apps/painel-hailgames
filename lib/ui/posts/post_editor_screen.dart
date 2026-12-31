@@ -34,7 +34,10 @@ class PostEditorScreen extends StatefulWidget {
 }
 
 class _PostEditorScreenState extends State<PostEditorScreen> {
-  late final ContentRepository _repo = RepositoryScope.of(context);
+  // Inherited widgets SÓ em didChangeDependencies — no initState o scope
+  // não está disponível (isso quebrava a abertura do editor).
+  ContentRepository? _repo;
+  bool _bootstrapped = false;
 
   final _titleC = TextEditingController();
   final _slugC = TextEditingController();
@@ -69,13 +72,26 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
   bool get _isNew => widget.postId == null;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _repo ??= RepositoryScope.of(context);
+    if (!_bootstrapped) {
+      _bootstrapped = true;
+      if (_isNew) {
+        // Atribuição direta antes do primeiro build (sem setState aqui).
+        _body = [PBlock('')];
+      } else {
+        // setState dentro do build é proibido — carrega após o frame.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _load();
+        });
+      }
+    }
+  }
+
+  @override
   void initState() {
     super.initState();
-    if (!_isNew) {
-      _load();
-    } else {
-      _body = [PBlock('')];
-    }
     _summaryC.addListener(_onTextsChanged);
     _leadC.addListener(_onTextsChanged);
     _slugC.addListener(_checkSlug);
@@ -98,6 +114,7 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
   Timer? _slugTimer;
 
   void _checkSlug() {
+    if (_repo == null) return;
     _slugTimer?.cancel();
     _slugTimer = Timer(const Duration(milliseconds: 600), () async {
       final slug = _slugC.text.trim();
@@ -106,7 +123,7 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
         return;
       }
       try {
-        final taken = await _repo.slugTaken(slug, excludeId: widget.postId);
+        final taken = await _repo!.slugTaken(slug, excludeId: widget.postId);
         if (slug == _slugC.text.trim() && mounted) {
           setState(() => _slugTaken = taken);
         }
@@ -135,7 +152,7 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
       _loadError = null;
     });
     try {
-      final post = await _repo.post(widget.postId!);
+      final post = await _repo!.post(widget.postId!);
       _existing = post;
       _titleC.text = post.title;
       _slugC.text = post.slug;
@@ -161,7 +178,8 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
         _dlNoteC.text = dl.note;
       }
       _recount();
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('[Editor] load ERRO: $e\n$st');
       _loadError = SessionController.friendlyError(
         e,
         fallback: 'Não foi possível carregar a postagem.',
@@ -238,11 +256,13 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
       url: _dlUrlC.text.trim(),
       label: _dlLabelC.text.trim(),
       sourceUrl: _dlSourceUrlC.text.trim(),
+      version: _dlVersionC.text.trim(),
+      note: _dlNoteC.text.trim(),
     );
     if (dlError != null) return dlError;
     if (_coverC.text.trim().isNotEmpty &&
-        !isHttpsUrl(_coverC.text.trim())) {
-      return 'A capa precisa ser uma URL HTTPS.';
+        !isValidCoverPath(_coverC.text.trim())) {
+      return 'A capa precisa ser URL HTTPS ou caminho assets/… do site.';
     }
     if (hasRawDownloadLink(blocksPlainText(_body))) {
       return 'O corpo tem link cru de download — use o botão oficial '
@@ -267,8 +287,8 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
     try {
       final post = _buildPost();
       final result = _isNew
-          ? await _repo.createPost(post)
-          : await _repo.updatePost(post);
+          ? await _repo!.createPost(post)
+          : await _repo!.updatePost(post);
       final slug = result['slug']?.toString() ?? post.slug;
       if (!mounted) return;
       if (status == 'published') {
@@ -440,11 +460,10 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
                         title: const Text('Destacar na home'),
                       ),
                       const SizedBox(height: 8),
-                      TextField(
-                        decoration: const InputDecoration(
-                          labelText: 'Tags (separadas por vírgula)',
-                          hintText: 'Sonic, Android, port nativo',
-                        ),
+                      HgTextField(
+                        hint: 'Sonic, Android, port nativo',
+                        label: 'Tags (separadas por vírgula)',
+                        initial: _tagsText,
                         onChanged: (v) => _tagsText = v,
                       ),
                       const SizedBox(height: 16),
@@ -597,7 +616,7 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
                             if (ok != true || !context.mounted) return;
                             final navigator = Navigator.of(context);
                             try {
-                              await _repo.deletePost(widget.postId!);
+                              await _repo!.deletePost(widget.postId!);
                               navigator.pop(true);
                             } catch (e) {
                               messenger.showSnackBar(
@@ -760,6 +779,7 @@ class _FaqEditorState extends State<_FaqEditor> {
       children: [
         for (var i = 0; i < widget.items.length; i++)
           HgCard(
+            key: ObjectKey(widget.items[i]),
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             child: Column(

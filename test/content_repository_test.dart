@@ -124,7 +124,8 @@ void main() {
 
   test('setPostStatus baseia published_at no NOVO status', () async {
     await repo.setPostStatus(7, 'draft');
-    expect(lastSql!, contains("published_at = case when 'draft' = 'published'"));
+    // Despublicar mantém published_at original (não zera).
+    expect(lastSql!, contains("published_at = case when 'draft' = 'published' then coalesce(published_at, now()) else published_at end"));
     await repo.setPostStatus(7, 'published');
     expect(lastSql!, contains("published_at = case when 'published' = 'published' then coalesce(published_at, now())"));
   });
@@ -135,7 +136,9 @@ void main() {
     final sql = lastSql!;
     expect(sql, startsWith('with d as'));
     expect(sql, contains('delete from posts where id = 10 returning slug'));
-    expect(sql, contains('delete from post_views where slug in'));
+    expect(sql, contains('delete from post_views where slug in (select slug from d)'));
+    // Última instrução devolve o slug MESMO sem linha em post_views.
+    expect(sql.trimRight(), endsWith('select slug from d'));
   });
 
   test('slugTaken consulta com exclusão do próprio id', () async {

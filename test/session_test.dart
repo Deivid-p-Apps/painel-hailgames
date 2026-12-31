@@ -10,11 +10,9 @@ import 'package:painel_hailgames/data/management_api.dart';
 import 'fakes.dart';
 
 http.Response _projectsOk() => http.Response(
-      jsonEncode({
-        'projects': [
-          {'id': kProjectRef, 'name': 'hailgames', 'region': 'sa-east-1'},
-        ],
-      }),
+      jsonEncode([
+        {'id': kProjectRef, 'name': 'hailgames', 'region': 'sa-east-1'},
+      ]),
       200,
     );
 

@@ -23,13 +23,6 @@ String? wordRangeWarning(int words) {
   return null;
 }
 
-/// Resumo deve ser curto para a home do site.
-String? summaryWarning(String summary) {
-  final words = summary.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
-  if (words > 40) return 'Resumo muito longo — o site usa resumos de ~1–2 frases.';
-  return null;
-}
-
 /// Detecta link cru de download no corpo de texto (regra do canal: download
 /// só pelo botão oficial, nunca link cru dentro do conteúdo).
 bool hasRawDownloadLink(String text) {
@@ -55,14 +48,30 @@ bool hasRawDownloadLink(String text) {
   });
 }
 
+/// Caminho de capa válido: URL https OU caminho assets/… do site
+/// (mesma regra do site: sem .. e dentro de assets).
+bool isValidCoverPath(String s) {
+  final v = s.trim();
+  if (v.isEmpty) return false;
+  if (isHttpsUrl(v)) return true;
+  if (v.startsWith('assets/') && !v.contains('..')) return true;
+  return false;
+}
+
 /// Valida o objeto download do post (todos opcionais, mas se tem qualquer
 /// campo preenchido, url https é obrigatória).
 String? validateDownload({
   required String url,
   required String label,
   required String sourceUrl,
+  String version = '',
+  String note = '',
 }) {
-  final hasAny = url.isNotEmpty || label.isNotEmpty || sourceUrl.isNotEmpty;
+  final hasAny = url.isNotEmpty ||
+      label.isNotEmpty ||
+      sourceUrl.isNotEmpty ||
+      version.isNotEmpty ||
+      note.isNotEmpty;
   if (!hasAny) return null;
   if (url.isEmpty) return 'Preencha a URL de download.';
   if (!isHttpsUrl(url)) return 'A URL de download precisa ser HTTPS (regra do canal).';

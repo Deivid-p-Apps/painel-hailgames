@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/youtube.dart';
 import '../../data/auth/session.dart';
+import '../../data/content_repository.dart';
 import '../../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/lazy_text_field.dart';
@@ -30,11 +31,16 @@ class _Body extends StatefulWidget {
 
 class _BodyState extends State<_Body> {
   CatalogController? _controller;
+  ContentRepository? _repo;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller ??= CatalogController(RepositoryScope.of(context))..load();
+    final repo = RepositoryScope.of(context);
+    if (_controller == null || !identical(_repo, repo)) {
+      _repo = repo;
+      _controller = CatalogController(repo)..load();
+    }
   }
 
   @override
@@ -46,6 +52,7 @@ class _BodyState extends State<_Body> {
         final c = controller;
         return Scaffold(
           floatingActionButton: FloatingActionButton(
+            heroTag: 'catalog-fab',
             backgroundColor: HgColors.neon,
             foregroundColor: Colors.black,
             onPressed: () => _openGameSheet(context, c, null),
@@ -465,6 +472,14 @@ class _GameEditorSheetState extends State<_GameEditorSheet> {
     if (_game.title.trim().isEmpty || _game.videoId.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Título e video_id são obrigatórios.'),
+      ));
+      return;
+    }
+    if (!looksLikeYouTubeId(_game.videoId.trim())) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text(
+            'video_id inválido — o site descarta jogos fora do padrão '
+            'do YouTube (letras, números, - e _, 6–20 caracteres).'),
       ));
       return;
     }

@@ -4,8 +4,6 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../app.dart' show CacheScope, RepositoryScope, SessionScope;
-import '../data/content_repository.dart';
 import 'catalog/catalog_screen.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'posts/posts_screen.dart';
@@ -20,7 +18,6 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int _index = 0;
-  ContentRepository? _repo;
 
   static const _destinations = [
     NavigationDestination(
@@ -47,13 +44,7 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    _repo ??= ContentRepository(
-      SessionScope.of(context).api,
-      CacheScope.of(context),
-    );
-    return RepositoryScope(
-      repo: _repo!,
-      child: Scaffold(
+    return Scaffold(
         body: IndexedStack(
           index: _index,
           children: const [
@@ -63,12 +54,11 @@ class _ShellState extends State<Shell> {
             SettingsScreen(),
           ],
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
-          height: 66,
-          destinations: _destinations,
-        ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        height: 66,
+        destinations: _destinations,
       ),
     );
   }

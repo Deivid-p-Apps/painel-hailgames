@@ -26,6 +26,8 @@ class ContentRepository {
   /// Ref do projeto usado nas queries (troca de projeto em Configurações).
   String projectRef;
 
+  String _ck(String base) => '${base}_$projectRef';
+
   // -------------------------------------------------------------------------
   // Dashboard
   // -------------------------------------------------------------------------
@@ -46,7 +48,7 @@ select
  ) x) as top_posts,
  (select coalesce(json_agg(x), '[]'::json) from (
     select unnest(categories) as name, count(*) as n
-    from posts group by 1 order by 2 desc limit 12
+    from posts group by 1 order by 2 desc limit 8
  ) x) as by_category,
  (select coalesce(json_agg(x), '[]'::json) from (
     select method_key as name, count(*) as n
@@ -56,12 +58,12 @@ select
     if (rows.isEmpty) throw StateError('Resposta vazia do dashboard.');
     final m = Map<String, dynamic>.from(rows.first as Map);
     final stats = DashboardStats.fromRow(m);
-    await _cache.put(CacheStore.dashboardKey, rows);
+    await _cache.put(_ck(CacheStore.dashboardKey), rows);
     return stats;
   }
 
   DashboardStats? dashboardFromCache() {
-    final entry = _cache.get(CacheStore.dashboardKey);
+    final entry = _cache.get(_ck(CacheStore.dashboardKey));
     if (entry == null || entry.rows.isEmpty) return null;
     return DashboardStats.fromRow(
       Map<String, dynamic>.from(entry.rows.first as Map),
@@ -82,12 +84,12 @@ order by coalesce(p.published_at, p.created_at) desc''';
     final rows = await _api.query(sql, projectRef: projectRef);
     final posts =
         rows.map((r) => PostSummary.fromRow(Map<String, dynamic>.from(r as Map))).toList();
-    await _cache.put(CacheStore.postsKey, rows);
+    await _cache.put(_ck(CacheStore.postsKey), rows);
     return posts;
   }
 
   List<PostSummary>? postsFromCache() {
-    final entry = _cache.get(CacheStore.postsKey);
+    final entry = _cache.get(_ck(CacheStore.postsKey));
     if (entry == null) return null;
     return entry.rows
         .map((r) => PostSummary.fromRow(Map<String, dynamic>.from(r as Map)))
@@ -169,7 +171,7 @@ update posts set
  body = ${Sql.jsonb(blocksToJson(p.body))},
  faq = ${Sql.jsonb(p.faq.map((f) => f.toJson()).toList())},
  reading_time = ${Sql.numLit(estimateReadingTime(p.body, p.summary))},
- published_at = ${isPublish ? 'coalesce(published_at, now())' : 'null'},
+ published_at = case when ${Sql.lit(p.status)} = 'published' then coalesce(published_at, now()) else published_at end,
  updated_at = now()
 where id = ${Sql.numLit(p.id)}
 returning id, slug, status''';
@@ -183,7 +185,7 @@ returning id, slug, status''';
 update posts set
  status = ${Sql.lit(to)},
  updated_at = now(),
- published_at = case when ${Sql.lit(to)} = 'published' then coalesce(published_at, now()) else null end,
+ published_at = case when ${Sql.lit(to)} = 'published' then coalesce(published_at, now()) else published_at end,
  post_date = case when ${Sql.lit(to)} = 'published' then coalesce(post_date, CURRENT_DATE) else post_date end
 where id = ${Sql.numLit(id)}''';
     await _api.query(sql, projectRef: projectRef);
@@ -195,9 +197,10 @@ where id = ${Sql.numLit(id)}''';
     final sql = '''
 with d as (
   delete from posts where id = ${Sql.numLit(id)} returning slug
+), pv as (
+  delete from post_views where slug in (select slug from d)
 )
-delete from post_views where slug in (select slug from d)
-returning slug''';
+select slug from d''';
     final rows = await _api.query(sql, projectRef: projectRef);
     if (rows.isEmpty) throw StateError('Postagem $id não encontrada.');
     return (rows.first as Map)['slug'].toString();
@@ -214,12 +217,12 @@ returning slug''';
     final games = rows
         .map((r) => CatalogGame.fromRow(Map<String, dynamic>.from(r as Map)))
         .toList();
-    await _cache.put(CacheStore.catalogKey, rows);
+    await _cache.put(_ck(CacheStore.catalogKey), rows);
     return games;
   }
 
   List<CatalogGame>? catalogFromCache() {
-    final entry = _cache.get(CacheStore.catalogKey);
+    final entry = _cache.get(_ck(CacheStore.catalogKey));
     if (entry == null) return null;
     return entry.rows
         .map((r) => CatalogGame.fromRow(Map<String, dynamic>.from(r as Map)))

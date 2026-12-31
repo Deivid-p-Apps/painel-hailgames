@@ -6,7 +6,15 @@
 library;
 
 /// Base da Supabase Management API.
-const String kSupabaseApiBase = 'https://api.supabase.com/v1';
+///
+/// No Android aponta sempre para a URL oficial. O override por dart-define
+/// existe só para builds de PREVIEW web (o navegador não tem acesso direto à
+/// Management API por CORS e usa um proxy local que repassa ao Supabase real
+/// — nada de dados simulados).
+const String kSupabaseApiBase = String.fromEnvironment(
+  'HG_API_BASE',
+  defaultValue: 'https://api.supabase.com/v1',
+);
 
 /// Ref do projeto Supabase do blog (hailgames).
 const String kProjectRef = 'osmyxjvtiaccsgnyxtrc';

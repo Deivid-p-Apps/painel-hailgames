@@ -56,7 +56,7 @@ class BodyEditor extends StatelessWidget {
       children: [
         for (var i = 0; i < blocks.length; i++)
           _BlockCard(
-            key: ValueKey('block-$i-${blocks[i].type}'),
+            key: ObjectKey(blocks[i]),
             index: i,
             total: blocks.length,
             block: blocks[i],
@@ -153,17 +153,14 @@ class _BlockCard extends StatelessWidget {
             children: [
               Expanded(child: SectionLabel(_label)),
               IconButton(
-                visualDensity: VisualDensity.compact,
                 onPressed: index == 0 ? null : () => onMove(-1),
                 icon: const Icon(Icons.arrow_upward, size: 18),
               ),
               IconButton(
-                visualDensity: VisualDensity.compact,
                 onPressed: index == total - 1 ? null : () => onMove(1),
                 icon: const Icon(Icons.arrow_downward, size: 18),
               ),
               IconButton(
-                visualDensity: VisualDensity.compact,
                 onPressed: onRemove,
                 icon: const Icon(Icons.delete_outline,
                     size: 18, color: HgColors.error),

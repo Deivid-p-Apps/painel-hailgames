@@ -2,6 +2,7 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,6 +12,7 @@ import '../../core/theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/youtube.dart';
 import '../../data/auth/session.dart';
+import '../../data/content_repository.dart';
 import '../../data/models.dart';
 import '../widgets/common.dart';
 import 'post_editor_screen.dart';
@@ -32,13 +34,16 @@ class _Body extends StatefulWidget {
 
 class _BodyState extends State<_Body> {
   PostsController? _controller;
+  ContentRepository? _repo;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller ??= PostsController(
-      RepositoryScope.of(context),
-    )..load();
+    final repo = RepositoryScope.of(context);
+    if (_controller == null || !identical(_repo, repo)) {
+      _repo = repo;
+      _controller = PostsController(repo)..load();
+    }
   }
 
   @override
@@ -50,6 +55,7 @@ class _BodyState extends State<_Body> {
         final c = controller;
         return Scaffold(
           floatingActionButton: FloatingActionButton(
+            heroTag: 'posts-fab',
             backgroundColor: HgColors.neon,
             foregroundColor: Colors.black,
             onPressed: () => _openEditor(context),
@@ -453,8 +459,12 @@ class _Cover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final url = (post.coverPath != null && post.coverPath!.startsWith('http'))
-        ? post.coverPath!
+    final url = (post.coverPath != null &&
+            (post.coverPath!.startsWith('http') ||
+                post.coverPath!.startsWith('assets/')))
+        ? (post.coverPath!.startsWith('assets/')
+            ? '$kSiteBase/${post.coverPath!}'
+            : post.coverPath!)
         : (post.videoId != null ? youTubeThumb(post.videoId!) : null);
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
@@ -519,7 +529,13 @@ Future<void> showPublicLinkActions(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => Navigator.pop(sheetCtx),
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: url));
+                    Navigator.pop(sheetCtx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Link copiado ✓')),
+                    );
+                  },
                   icon: const Icon(Icons.copy),
                   label: const Text('Copiar'),
                 ),

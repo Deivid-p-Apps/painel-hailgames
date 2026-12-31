@@ -4,10 +4,11 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../app.dart' show RepositoryScope;
+import '../../app.dart' show RepositoryScope, SessionScope;
 import '../../core/constants.dart';
 import '../../core/theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../data/content_repository.dart';
 import '../../data/models.dart';
 import '../widgets/common.dart';
 import 'charts.dart';
@@ -29,13 +30,16 @@ class _Body extends StatefulWidget {
 
 class _BodyState extends State<_Body> {
   DashboardController? _controller;
+  ContentRepository? _repo;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _controller ??= DashboardController(
-      RepositoryScope.of(context),
-    )..load();
+    final repo = RepositoryScope.of(context);
+    if (_controller == null || !identical(_repo, repo)) {
+      _repo = repo;
+      _controller = DashboardController(repo)..load();
+    }
   }
 
   @override
@@ -131,14 +135,15 @@ class _Header extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(color: HgColors.border),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  StatusDot(HgColors.ok, size: 7),
-                  SizedBox(width: 6),
+                  const StatusDot(HgColors.ok, size: 7),
+                  const SizedBox(width: 6),
                   Text(
-                    kProjectName,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    SessionScope.of(context).project?.name ?? '—',
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -166,7 +171,6 @@ class _Grid extends StatelessWidget {
     return Column(
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(child: _ViewsCard(stats: stats)),
             const SizedBox(width: 12),
@@ -175,7 +179,6 @@ class _Grid extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(child: _ChannelCard(stats: stats)),
             const SizedBox(width: 12),
@@ -207,13 +210,17 @@ class _ViewsCard extends StatelessWidget {
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 4),
-            const Row(
+            Row(
               children: [
-                StatusDot(HgColors.ok, size: 7),
-                SizedBox(width: 6),
-                Text('👁 indicativo',
-                    style:
-                        TextStyle(color: HgColors.textSecondary, fontSize: 11)),
+                const StatusDot(HgColors.ok, size: 7),
+                const SizedBox(width: 6),
+                const Expanded(
+                  child: Text('👁 indicativo',
+                      style: TextStyle(
+                          color: HgColors.textSecondary, fontSize: 11),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -248,9 +255,13 @@ class _PostsCard extends StatelessWidget {
               children: [
                 const StatusDot(HgColors.ok, size: 7),
                 const SizedBox(width: 6),
-                Text('${stats.published} publicadas',
-                    style: const TextStyle(
-                        color: HgColors.textSecondary, fontSize: 11)),
+                Expanded(
+                  child: Text('${stats.published} publicadas',
+                      style: const TextStyle(
+                          color: HgColors.textSecondary, fontSize: 11),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                ),
               ],
             ),
             const SizedBox(height: 4),
@@ -258,9 +269,13 @@ class _PostsCard extends StatelessWidget {
               children: [
                 const StatusDot(HgColors.warn, size: 7),
                 const SizedBox(width: 6),
-                Text('${stats.drafts} rascunhos',
-                    style: const TextStyle(
-                        color: HgColors.textSecondary, fontSize: 11)),
+                Expanded(
+                  child: Text('${stats.drafts} rascunhos',
+                      style: const TextStyle(
+                          color: HgColors.textSecondary, fontSize: 11),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                ),
               ],
             ),
             const Spacer(),
@@ -303,19 +318,22 @@ class _ChannelCard extends StatelessWidget {
             const Text(
               'somadas no catálogo',
               style: TextStyle(color: HgColors.textSecondary, fontSize: 11),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            const Spacer(),
-            Center(
-              child: HgPieChart(
-                size: 78,
-                segments: [
-                  for (var i = 0; i < stats.byMethod.length && i < 4; i++)
-                    HgPieSegment(
-                      stats.byMethod[i].name,
-                      stats.byMethod[i].count,
-                      HgPieChart.palette[i % HgPieChart.palette.length],
-                    ),
-                ],
+            Expanded(
+              child: Center(
+                child: HgPieChart(
+                  size: 62,
+                  segments: [
+                    for (var i = 0; i < stats.byMethod.length && i < 4; i++)
+                      HgPieSegment(
+                        stats.byMethod[i].name,
+                        stats.byMethod[i].count,
+                        HgPieChart.palette[i % HgPieChart.palette.length],
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -347,9 +365,11 @@ class _CatalogCard extends StatelessWidget {
             const Text(
               'jogos de PC/console no Android',
               style: TextStyle(color: HgColors.textSecondary, fontSize: 11),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            const Spacer(),
-            const Icon(Icons.sports_esports, size: 34, color: HgColors.neonDim),
+            const SizedBox(height: 8),
+            const Icon(Icons.sports_esports, size: 30, color: HgColors.neonDim),
           ],
         ),
       ),

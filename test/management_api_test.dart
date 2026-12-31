@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:painel_hailgames/data/management_api.dart';
 import 'package:painel_hailgames/core/constants.dart';
+import 'package:painel_hailgames/core/utils/sql.dart';
 
 void main() {
   group('ManagementApi', () {
@@ -12,13 +13,12 @@ void main() {
       final client = MockClient((req) async {
         expect(req.url.toString(), 'https://api.supabase.com/v1/projects');
         expect(req.headers['Authorization'], 'Bearer tok-123');
+        // GET /v1/projects responde um ARRAY puro (formato real da API).
         return http.Response(
-          jsonEncode({
-            'projects': [
-              {'id': kProjectRef, 'name': 'hailgames', 'region': 'sa-east-1'},
-              {'id': 'outro', 'name': 'outro projeto'},
-            ],
-          }),
+          jsonEncode([
+            {'id': kProjectRef, 'name': 'hailgames', 'region': 'sa-east-1'},
+            {'id': 'outro', 'name': 'outro projeto'},
+          ]),
           200,
         );
       });
@@ -54,7 +54,7 @@ void main() {
       final api = ManagementApi(client: client)..getAccessToken = () => 't';
       expect(
         () => api.query('insert ...'),
-        throwsA(isA<SqlFriendlyException>()),
+        throwsA(isA<SqlException>()),
       );
     });
 
@@ -119,6 +119,8 @@ void main() {
         expect(form['grant_type'], 'authorization_code');
         expect(form['code'], 'abc');
         expect(form['code_verifier'], 'verifier-1');
+        expect(form['client_id'], 'cid');
+        expect(form['client_secret'], 'cs');
         return http.Response(
           jsonEncode({
             'access_token': 'at-1',

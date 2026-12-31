@@ -35,10 +35,6 @@ abstract final class Sql {
   static String jsonb(Object? o) =>
       o == null ? 'null' : "${lit(jsonEncode(o))}::jsonb";
 
-  /// Data ISO (yyyy-MM-dd) literal, ou null.
-  static String date(String? iso) => (iso == null || iso.isEmpty)
-      ? 'null'
-      : "DATE ${lit(iso)}";
 }
 
 /// Erro amigável para falhas SQL retornadas pela Management API.
