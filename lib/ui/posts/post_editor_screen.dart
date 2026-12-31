@@ -178,8 +178,7 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
         _dlNoteC.text = dl.note;
       }
       _recount();
-    } catch (e, st) {
-      debugPrint('[Editor] load ERRO: $e\n$st');
+    } catch (e) {
       _loadError = SessionController.friendlyError(
         e,
         fallback: 'Não foi possível carregar a postagem.',
